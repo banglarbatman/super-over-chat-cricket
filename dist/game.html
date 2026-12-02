@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Super Over — chat cricket</title>
+<style>
+:root{
+  --navy:#0c2740; --navy2:#123a5c; --pink:#e8488b; --teal:#0aa6a0;
+  --paper:#ffffff; --ink:#1e2b3a; --muted:#7b8794; --line:#e8eef5; --bg:#f2f6fa;
+  --shadow:0 10px 30px -18px rgba(12,39,64,.5);
+  --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);font-family:var(--sans);color:var(--ink)}
+
+/* ---- shell ---- */
+#cricketduel{
+  position:fixed;inset:0;z-index:2147483000;display:flex;align-items:stretch;justify-content:center;
+  background:#eef2f7;isolation:isolate;
+  margin:0!important;max-width:none!important;width:100vw!important;left:0!important;right:0!important;
+}
+.room{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  height:100dvh;width:100%;max-width:540px;
+  background:var(--paper);font-size:15px;z-index:1;
+}
+
+/* ---- top bar ---- */
+.bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px;
+  background:linear-gradient(180deg,var(--navy2),var(--navy));color:#fff;
+  position:relative;z-index:3;
+}
+.bar .ico{
+  width:42px;height:42px;flex:0 0 auto;border:0;border-radius:50%;
+  background:rgba(255,255,255,.12);color:#fff;font-size:15px;display:grid;place-items:center;cursor:pointer;
+}
+.bar .ico:active{background:rgba(255,255,255,.24)}
+.who{flex:1;min-width:0}
+.rt{font-weight:700;font-size:15px;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+.rt .dot{width:7px;height:7px;border-radius:50%;background:#39d98a;box-shadow:0 0 0 3px rgba(57,217,138,.18)}
+.rs{font-size:11px;color:#a8c2d8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- thread ---- */
+.thread{
+  flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:12px 12px 6px;
+  background:var(--paper);
+  scroll-behavior:smooth;
+}
+.thread::-webkit-scrollbar{width:0}
+.sys{
+  margin:6px auto;max-width:88%;text-align:center;font-size:12px;color:#5b93c4;
+  line-height:1.45;
+}
+.sys.warn{color:#c2410c}
+.msg{display:flex;align-items:flex-end;gap:8px;margin:9px 0;animation:rise .18s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.self{flex-direction:row-reverse}
+.av{
+  width:30px;height:30px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:800;color:#fff;letter-spacing:.02em;
+  background:linear-gradient(160deg,#7d8ea1,#4c5c6d);
+}
+.av.ta{background:linear-gradient(160deg,#f271a6,#d33672)}
+.av.tb{background:linear-gradient(160deg,#31c6ba,#0a8a84)}
+.av.vm{background:linear-gradient(160deg,#3f6a93,#1b3a55);font-size:13px}
+.msg.self .av{display:none}
+.bub{
+  max-width:80%;padding:9px 12px 8px;border-radius:14px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 2px 6px -4px rgba(12,39,64,.3);
+  font-size:14px;line-height:1.45;
+}
+.msg.self .bub{background:linear-gradient(180deg,#12405f,#0c2740);border-color:#0c2740;color:#eaf3fb}
+.bub .un{font-weight:700;font-size:13px;margin-right:5px}
+.un.ta{color:var(--pink)} .un.tb{color:#0a8a84}
+.msg.self .un{color:#8fd4ff}
+.bub .tm{display:block;text-align:right;font-size:10.5px;color:#9aa7b5;margin-top:3px}
+.msg.self .bub .tm{color:#7fa3bd}
+.bub.voice{background:#f2f8fd;border-color:#dfeaf5;max-width:88%}
+.bub.voice .tag{
+  font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;font-weight:800;
+  color:var(--teal);margin-right:5px;
+}
+.pill{
+  display:table;margin:8px auto;padding:4px 12px;border-radius:999px;
+  background:#e8f0f8;color:#2c5d86;font-family:var(--mono);font-size:11px;letter-spacing:.02em;
+}
+.react{display:table;margin:2px 0 2px 40px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:11px;color:#4a5a6b}
+
+/* ---- the match card (only during a match) ---- */
+.pinned{flex:0 0 auto;padding:6px 8px 0;background:var(--paper);display:none}
+.pinned.on{display:block}
+.card{
+  border-radius:14px 14px 0 0;overflow:hidden;background:linear-gradient(180deg,#0e2c47,#0a2338);
+  border:1px solid #0a2338;border-bottom:0;
+}
+.strip{
+  display:flex;align-items:center;gap:8px;padding:7px 11px;cursor:pointer;
+  color:#a9c6dd;font-size:10.5px;letter-spacing:.04em;font-weight:700;
+}
+.strip #who{text-transform:uppercase;letter-spacing:.07em;font-size:10px;opacity:.85}
+.strip b{margin-left:auto;font-family:var(--mono);font-size:21px;font-weight:800;letter-spacing:-.01em;color:#fff}
+.strip .ov{font-family:var(--mono);font-size:10px;letter-spacing:0;color:#7fa8c8}
+.strip .ov::after{content:" ov"}
+.strip .chev{font-size:9px;color:#7fa8c8}
+.card.compact .cv{display:none}
+.cv{position:relative}
+.card canvas{display:block;width:100%;aspect-ratio:800/190}
+.banner{
+  position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  font-weight:900;font-size:26px;letter-spacing:.08em;color:#fff;opacity:0;
+}
+.banner span{
+  background:#0b2033;padding:6px 14px;border-radius:10px;border:2px solid currentColor;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.8);
+}
+
+.banner.four{color:#2fd7c6}
+.banner.six{color:#ffc74a}
+.banner.out{color:#ff6b6b}
+.banner.go{animation:bannerPop 1.05s ease-out}
+.banner.go{animation:bannerPop .95s ease-out}
+@keyframes bannerPop{
+  0%{opacity:0;transform:scale(.7)}
+  18%{opacity:1;transform:scale(1.06)}
+  70%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.02)}
+}
+
+/* ---- dock ---- */
+.dock{flex:0 0 auto;border-top:1px solid var(--line);background:#fff;padding:0 0 env(safe-area-inset-bottom,0px)}
+.tline{height:3px;background:#eef3f8;position:relative;overflow:hidden}
+.tline i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#39b6a8,#0aa6a0);transition:width .1s linear}
+.tline.warn i{background:linear-gradient(90deg,#f7b267,#e8613c)}
+.quick{display:flex;gap:7px;padding:9px 10px 2px;overflow-x:auto;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick:empty{padding:0}
+.qb{
+  flex:1 0 auto;min-width:82px;border:1px solid #dfe8f1;background:#fff;border-radius:12px;
+  padding:7px 10px;text-align:left;cursor:pointer;transition:transform .08s,border-color .15s,background .15s;
+}
+.qb:active{transform:scale(.97);background:#f4fafb;border-color:var(--teal)}
+.qb .qi{font-size:14px}
+.qb .ql{display:block;font-size:12.5px;font-weight:700;color:#22303f;margin-top:1px}
+.qb .qh{display:block;font-size:10.5px;color:var(--muted)}
+.composer{display:flex;align-items:center;gap:7px;padding:9px 10px 10px}
+.cmd{
+  flex:1;min-width:0;height:42px;border-radius:18px;border:1px solid var(--line);background:#f6f9fc;
+  padding:0 13px;font-size:13.5px;color:var(--ink);outline:0;font-family:inherit;
+}
+.cmd::placeholder{color:#9aa7b5}
+.cmd:focus{background:#fff;border-color:#c9dcee}
+.cmd.hot{background:#fff;border-color:var(--teal);color:#0a6f6a;font-weight:600;box-shadow:0 0 0 3px rgba(10,166,160,.14)}
+.cmd.hot::placeholder{color:#0a8f8a}
+.send{
+  width:42px;height:42px;flex:0 0 auto;border:0;border-radius:50%;background:var(--teal);color:#fff;
+  font-size:15px;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px -8px rgba(10,166,160,.9);
+}
+
+/* ---- full screen sheet ---- */
+.sheet{
+  position:absolute;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+}
+.sheet.on{transform:none}
+.sh-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sh-top h2{margin:0;font-size:15px}
+.sh-x{margin-left:auto;border:0;background:#eef3f8;border-radius:50%;width:42px;height:42px;font-size:15px;color:#5a6b7d;cursor:pointer}
+.sh-body{flex:1;overflow-y:auto;padding:14px 16px 8px}
+.sh-foot{padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fff}
+.lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#93a1b1;font-weight:800;margin:14px 0 7px}
+.lbl:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{
+  border:1.5px solid #e2eaf2;background:#fff;border-radius:12px;padding:11px 6px;min-height:48px;cursor:pointer;
+  font-size:12.5px;font-weight:700;color:#3a4a5b;text-align:center;transition:.15s;
+}
+.opt small{display:block;font-size:9.5px;font-weight:600;color:#93a1b1;margin-top:2px}
+.opt.on{border-color:var(--teal);background:#effbfa;color:#0a7b76;box-shadow:0 0 0 3px rgba(10,166,160,.1)}
+.opt:disabled{opacity:.4;cursor:not-allowed}
+.pl{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border:1.5px solid #e2eaf2;border-radius:12px;
+  margin-bottom:7px;cursor:pointer;transition:.15s;background:#fff;
+}
+.pl.on{border-color:var(--pink);background:#fff5f9}
+.pl .pk{width:18px;height:18px;border-radius:5px;border:1.5px solid #cfdae6;display:grid;place-items:center;font-size:11px;color:#fff}
+.pl.on .pk{background:var(--pink);border-color:var(--pink)}
+.pl .pn{font-size:13px;font-weight:700}
+.pl .pc{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.pl .px{border:0;background:transparent;color:#c2ccd7;font-size:14px;cursor:pointer;padding:0 2px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #dbe4ee;
+  background:#fff;color:#22303f;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;width:100%;
+}
+.btn.primary{background:linear-gradient(180deg,#12b3ac,#0a8f8a);border-color:#0a8f8a;color:#fff;box-shadow:0 10px 22px -14px rgba(10,143,138,.9)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow .cmd{background:#fff}
+.sum{margin-top:12px;padding:9px 12px;border-radius:10px;background:#f4f8fb;font-size:11.5px;color:#4a6b85;font-weight:600;text-align:center}
+.hint{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.empty{font-size:12px;color:#93a1b1;text-align:center;padding:14px 0}
+
+/* ---- curtain (pass the phone / order / bowler) ---- */
+.curtain{
+  position:absolute;inset:0;z-index:30;background:#0b2033;
+  display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.curtain.on{opacity:1;pointer-events:auto}
+.cbox{
+  width:100%;max-height:88%;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+  transform:translateY(14px);transition:transform .24s;text-align:center;
+}
+.curtain.on .cbox{transform:none}
+.cbox h3{margin:2px 0 4px;font-size:17px}
+.cbox p{margin:0 0 12px;font-size:12.5px;color:#6b7a8a;line-height:1.5}
+.cbox .lock{font-size:22px}
+.cbox .btn{margin-top:8px}
+.cbox .ord{text-align:left;background:#f6f9fc;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.6;margin:0 0 10px}
+.cbox .ord b{color:var(--teal);margin-right:4px}
+.cbox .ordbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cbox .ordbtns .btn{padding:9px;font-size:12.5px}
+.t15{height:4px;border-radius:3px;background:#e6edf4;margin-top:12px;overflow:hidden}
+.t15 i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#39b6a8,#0aa6a0)}
+
+/* ---- phones: the room owns the screen ---- */
+@media (max-width:600px){
+  #cricketduel{background:#fff}
+  .bar{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  .msg{animation:none}
+  .banner.go{animation-duration:.4s}
+}
+</style>
+</head>
+<body>
+<div id="cricketduel">
+  <div class="room" id="room">
+
+    <header class="bar">
+      <button class="ico" id="back" aria-label="Menu">☰</button>
+      <div class="who">
+        <div class="rt"><span class="dot"></span>Super Over</div>
+        <div class="rs" id="sub">chat cricket · coin table</div>
+      </div>
+      <button class="ico" id="mute" aria-label="Sound">🔊</button>
+    </header>
+
+    <div class="thread" id="thread" aria-live="polite"></div>
+
+    <div class="pinned" id="pinned">
+      <div class="card" id="card">
+        <div class="strip" id="strip">
+          <span id="who">SUPER OVER</span>
+          <b id="score">0/0</b>
+          <span class="ov" id="overs">0.0</span>
+          <span class="chev" id="chev">▾</span>
+        </div>
+        <div class="cv">
+          <canvas id="pitch"></canvas>
+          <div class="banner" id="banner"><span id="bannerTxt"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="tline" id="tline"><i id="tfill"></i></div>
+      <div class="quick" id="quick"></div>
+      <div class="composer">
+        <input class="cmd" id="cmd" autocomplete="off" autocapitalize="none" spellcheck="false"
+               placeholder="Type join Asif to sit at the table">
+        <button class="send" id="send" aria-label="Send">➤</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="sheet"><div class="sh-top"><h2 id="shTitle">Set up</h2><button class="sh-x" id="shX">✕</button></div><div class="sh-body" id="shBody"></div><div class="sh-foot" id="shFoot"></div></div>
+
+    <div class="curtain" id="curtain"><div class="cbox" id="cbox"></div></div>
+
+  </div>
+</div>
+<script>
+/* ============================================================
+   core — state, fairness matrix, coins, sound
+   ============================================================ */
+var $ = function(id){ return document.getElementById(id); };
+var rnd = Math.random;
+var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+var pickOne = function(a){ return a[Math.floor(rnd() * a.length)]; };
+var esc = function(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+};
+
+var DEL = {
+  short:{ label:'Short ball', ic:'⬆️', hint:'dug in' },
+  good: { label:'Good ball',  ic:'🎯', hint:'on a length' },
+  full: { label:'Full ball',  ic:'⏬', hint:'at the feet' }
+};
+var SHOT = {
+  pull: { label:'Pull shot', ic:'💥', hint:'goes aerial' },
+  block:{ label:'Block',     ic:'🛡️', hint:'play safe' },
+  drive:{ label:'Drive',     ic:'🏏', hint:'through cover' }
+};
+var KEYS_D = ['short','good','full'];
+var KEYS_S = ['pull','block','drive'];
+
+var DIFFS = {
+  casual: { name:'Casual', note:'more runs, fewer wickets', wMul:0.62, bMul:1.10 },
+  normal: { name:'Normal', note:'balanced',                 wMul:1.00, bMul:1.00 },
+  brutal: { name:'Brutal', note:'wickets bite',             wMul:1.30, bMul:0.82 }
+};
+
+/* every delivery x shot is a distribution, not a result */
+var MATRIX = {
+  short: {
+    pull:  { W:.05, wt:'caught', r0:.05, r1:.06, r2:.14, r3:.03, r4:.32, r6:.35 },
+    block: { W:.02, wt:'caught', r0:.52, r1:.26, r2:.14, r3:.04, r4:.02, r6:0 },
+    drive: { W:.42, wt:'caught', r0:.20, r1:.13, r2:.06, r3:0,   r4:.13, r6:.06 }
+  },
+  good: {
+    pull:  { W:.40, wt:'caught', r0:.12, r1:.14, r2:.10, r3:.02, r4:.14, r6:.08 },
+    block: { W:.02, wt:'caught', r0:.40, r1:.32, r2:.16, r3:.06, r4:.04, r6:0 },
+    drive: { W:.12, wt:'caught', r0:.28, r1:.18, r2:.10, r3:.02, r4:.22, r6:.08 }
+  },
+  full: {
+    pull:  { W:.45, wt:'bowled', r0:.25, r1:.14, r2:.06, r3:0,   r4:.06, r6:.04 },
+    block: { W:.03, wt:'caught', r0:.30, r1:.40, r2:.18, r3:.05, r4:.04, r6:0 },
+    drive: { W:.06, wt:'bowled', r0:.06, r1:.09, r2:.12, r3:.03, r4:.34, r6:.30 }
+  }
+};
+
+var state = {
+  phase:'idle', mode:null, diff:'casual', overs:1, maxWkts:1,
+  inn:null, inningNo:1, target:null, first:null, gen:0,
+  names:{}, teams:{A:[],B:[]}, players:[], pot:0, stake:50,
+  table:false, humanId:1, botHist:{bowl:[],bat:[]}, sound:true
+};
+
+/* ---- randomness ---- */
+function resolveBall(d, s){
+  var row = MATRIX[d] && MATRIX[d][s];
+  if(!row) throw new Error('no combo ' + d + '|' + s);
+  var df = DIFFS[state.diff] || DIFFS.normal;
+  var w = {
+    W: row.W * df.wMul,
+    r0: row.r0, r1: row.r1, r2: row.r2, r3: row.r3,
+    r4: row.r4 * df.bMul, r6: row.r6 * df.bMul
+  };
+  var total = 0, k;
+  for(k in w) total += w[k];
+  var x = rnd() * total;
+  for(k in w){
+    x -= w[k];
+    if(x <= 0){
+      if(k === 'W') return { wicket:true, runs:0, wicketType: row.wt };
+      return { wicket:false, runs: parseInt(k.slice(1), 10) };
+    }
+  }
+  return { wicket:false, runs:0 };
+}
+function outcomeKind(o){
+  if(o.wicket) return o.wicketType;
+  if(o.runs === 6) return 'six';
+  if(o.runs === 4) return 'four';
+  if(o.runs === 3) return 'three';
+  if(o.runs === 2) return 'two';
+  if(o.runs === 1) return 'single';
+  return 'dot';
+}
+function bannerFor(o){
+  if(o.wicket) return 'OUT!';
+  if(o.runs === 6) return 'SIX!';
+  if(o.runs === 4) return 'FOUR!';
+  if(o.runs === 3) return 'THREE';
+  if(o.runs === 2) return 'TWO';
+  if(o.runs === 1) return 'SINGLE';
+  return 'DOT BALL';
+}
+
+/* ---- commentary voice ---- */
+var CMT = {
+  ball: {
+    short: ['dug in halfway down','chest high, angling in','a bouncer, right at the badge'],
+    good:  ['on a length, just outside off','holding its line, top of off','back of a length, nibbling away'],
+    full:  ['overpitched, right under the bat','swinging in late, at the toes','right up to the bat, no room']
+  },
+  shot: {
+    pull:  ['goes back and pulls','takes on the pull','swings across the line'],
+    block: ['drops the bat and blocks','soft hands, defends','gets right behind it'],
+    drive: ['throws the hands through cover','leans into the drive','goes hard at the drive']
+  },
+  result: {
+    caught: ['Top edge, and the fielder settles under it. OUT, caught.','Skied it, and taken comfortably. OUT.','Held in the deep — a fine catch. OUT.'],
+    bowled: ['Beaten through the gate — timber. BOWLED.','Inside edge onto the stumps. BOWLED.','The stumps are shattered. BOWLED.'],
+    six:    ['Middle of the bat — that is out of the ground. SIX.','Flat and hard, over the ropes. SIX runs.','Enormous hit. SIX.'],
+    four:   ['Split the ring, and it beats the rope. FOUR.','Timed sweetly through the gap. FOUR runs.','Races away to the boundary. FOUR.'],
+    three:  ['Into the deep, they turn for three.','Stopped on the rope — three runs.'],
+    two:    ['Placed into the gap, two taken.','Good running between the wickets. Two.'],
+    single: ['Pushed into the gap, one run.','Nudged to mid-on, single taken.'],
+    dot:    ['Straight to the fielder. No run.','Bat down, no run.','Defended back down the pitch.'],
+    miss:   ['Beaten! Fresh air. No run.','Swing and a miss. No run.']
+  }
+};
+function commentaryLine(d, s, out, batName){
+  var k = outcomeKind(out);
+  return '<span class="tag">' + DEL[d].label + '</span>' + pickOne(CMT.ball[d]) + ' — ' +
+         esc(batName) + ' ' + pickOne(CMT.shot[s]) + '. ' + pickOne(CMT.result[k] || CMT.result.dot);
+}
+
+/* ---- coins ---- */
+var WKEY = 'so.wallet.v2';
+function wallets(){
+  try{ return JSON.parse(localStorage.getItem(WKEY) || '{}'); }catch(e){ return {}; }
+}
+function saveWallets(w){
+  try{ localStorage.setItem(WKEY, JSON.stringify(w)); }catch(e){}
+}
+function bal(name){
+  var w = wallets();
+  if(!Object.prototype.hasOwnProperty.call(w, name)) return 50;
+  return w[name];
+}
+function setBal(name, v){
+  var w = wallets();
+  w[name] = Math.max(0, Math.round(v));
+  saveWallets(w);
+}
+function ensureBal(name){
+  var w = wallets();
+  if(!Object.prototype.hasOwnProperty.call(w, name)){ w[name] = 50; saveWallets(w); }
+  return w[name];
+}
+
+/* ---- names ---- */
+function nameOf(id){
+  if(!id) return '—';
+  if(state.names[id]) return state.names[id];
+  if(state.mode === 'bot') return id === state.humanId ? 'You' : 'Bot';
+  return 'Player ' + id;
+}
+function teamOf(id){
+  if(state.teams.A.indexOf(id) >= 0) return 'A';
+  if(state.teams.B.indexOf(id) >= 0) return 'B';
+  return id <= 3 ? 'A' : 'B';
+}
+var otherTeam = function(t){ return t === 'A' ? 'B' : 'A'; };
+function teamLabel(t){
+  if(state.mode === 'bot') return t === 'A' ? 'You' : 'Bot';
+  var ids = state.teams[t] || [];
+  if(ids.length === 1) return nameOf(ids[0]);
+  return 'Team ' + t;
+}
+function rosterOf(t){
+  var ids = state.teams[t] || [];
+  if(ids.length) return ids.slice();
+  return state.mode === 'bot' ? [t === 'A' ? 1 : 2] : [];
+}
+function isHuman(id){ return state.mode !== 'bot' || id === state.humanId; }
+function initials(name){
+  var s = String(name || '?').trim();
+  var parts = s.split(/\s+/);
+  if(parts.length > 1) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return s.slice(0, 2).toUpperCase();
+}
+
+/* ---- sound: synthesised, no assets ---- */
+var SFX = (function(){
+  var ctx = null, crowdGain = null, crowdOn = false;
+  function ac(){
+    if(!ctx){
+      var C = window.AudioContext || window.webkitAudioContext;
+      if(!C) return null;
+      ctx = new C();
+    }
+    if(ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function noiseBuffer(sec){
+    var c = ac(); if(!c) return null;
+    var n = c.sampleRate * sec, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for(var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  function burst(dur, freq, q, gain, type){
+    var c = ac(); if(!c || !state.sound) return;
+    var src = c.createBufferSource(); src.buffer = noiseBuffer(dur);
+    var f = c.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    var g = c.createGain(); g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(); src.stop(c.currentTime + dur);
+  }
+  function tone(freq, dur, gain, type){
+    var c = ac(); if(!c || !state.sound) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur);
+  }
+  return {
+    unlock: function(){ ac(); },
+    tick: function(){ tone(880, .05, .05, 'square'); },
+    bat: function(hard){ burst(.06, hard ? 1800 : 1100, 1.2, hard ? .5 : .3); tone(hard ? 160 : 110, .12, .18, 'triangle'); },
+    stumps: function(){
+      burst(.09, 900, .8, .45);
+      tone(120, .18, .25, 'square');
+      setTimeout(function(){ tone(90, .2, .18, 'triangle'); }, 60);
+    },
+    cheer: function(big){
+      var c = ac(); if(!c || !state.sound) return;
+      var src = c.createBufferSource(); src.buffer = noiseBuffer(big ? 1.6 : 1.0);
+      var f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = .6;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0, c.currentTime);
+      g.gain.linearRampToValueAtTime(big ? .3 : .18, c.currentTime + .12);
+      g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + (big ? 1.6 : 1.0));
+      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.start(); src.stop(c.currentTime + (big ? 1.6 : 1.0));
+    },
+    crowd: function(on){
+      var c = ac(); if(!c) return;
+      if(on && !crowdOn){
+        var src = c.createBufferSource(); src.buffer = noiseBuffer(2); src.loop = true;
+        var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+        var g = c.createGain(); g.gain.value = 0;
+        src.connect(f); f.connect(g); g.connect(c.destination);
+        g.gain.linearRampToValueAtTime(state.sound ? .05 : 0, c.currentTime + 1.2);
+        src.start(); crowdGain = g; crowdOn = true;
+      } else if(!on && crowdOn){
+        try{ crowdGain.gain.linearRampToValueAtTime(0, c.currentTime + .4); }catch(e){}
+        crowdOn = false;
+      }
+    }
+  };
+})();
+
+/* ============================================================
+   scene — close-up broadcast band (800 x 190 units ≈ 390 x 92 px)
+   Camera sits behind the striker's end: big batter right, bowler far left.
+   ============================================================ */
+var Scene = (function(){
+  var cv, ctx, W = 800, H = 190, seq = null, t0 = 0;
+
+  var HORIZON = 46;
+  var CREASE_Y = 176;
+  var BAT_X = 596;
+  var ST_X  = 540;
+  var BOWL_X = 262, BOWL_Y = 132;
+  var REL = { x: 292, y: 108 };
+  var CONTACT = { x: 578, y: 128 };
+
+  function mount(canvas){ cv = canvas; ctx = cv.getContext('2d'); resize(); loop(); }
+  function resize(){
+    if(!cv) return;
+    var w = cv.getBoundingClientRect().width || 340;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(w * H / W * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+  }
+  function loop(){ requestAnimationFrame(loop); if(ctx) draw(performance.now()); }
+
+  function backdrop(){
+    var g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+    g.addColorStop(0, '#05141f'); g.addColorStop(1, '#0d3450');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+
+    ctx.fillStyle = '#0a2032';
+    ctx.beginPath();
+    ctx.moveTo(0, HORIZON); ctx.lineTo(0, 12); ctx.lineTo(W, 8); ctx.lineTo(W, HORIZON);
+    ctx.closePath(); ctx.fill();
+    for(var i = 0; i < 46; i++){
+      var x = (i * 173) % W, y = 14 + ((i * 61) % 26);
+      ctx.fillStyle = ['#1a3a52', '#234b68', '#2b5b7c'][i % 3];
+      ctx.fillRect(x, y, 4, 4);
+    }
+    [110, 690].forEach(function(x){
+      var rg = ctx.createRadialGradient(x, 6, 2, x, 6, 170);
+      rg.addColorStop(0, 'rgba(205,236,255,.26)');
+      rg.addColorStop(1, 'rgba(205,236,255,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, 6, 170, 0, 7); ctx.fill();
+      ctx.fillStyle = '#eef9ff'; ctx.fillRect(x - 16, 0, 32, 3);
+    });
+    ctx.fillStyle = '#071c2e'; ctx.fillRect(0, HORIZON, W, 14);
+  }
+  function field(){
+    var g = ctx.createLinearGradient(0, HORIZON + 14, 0, H);
+    g.addColorStop(0, '#3a8f5c'); g.addColorStop(.45, '#2b7649'); g.addColorStop(1, '#164a2e');
+    ctx.fillStyle = g; ctx.fillRect(0, HORIZON + 14, W, H - HORIZON - 14);
+    var y = HORIZON + 14, h = 8;
+    for(var i = 0; i < 12 && y < H; i++){
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)';
+      ctx.fillRect(0, y, W, h);
+      y += h; h *= 1.18;
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, HORIZON + 14); ctx.lineTo(W, HORIZON + 14); ctx.stroke();
+  }
+  function strip(){
+    var g = ctx.createLinearGradient(0, 78, 0, H);
+    g.addColorStop(0, '#e0c48f'); g.addColorStop(.5, '#c9a267'); g.addColorStop(1, '#a87c45');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(352, 78); ctx.lineTo(476, 78); ctx.lineTo(672, H); ctx.lineTo(196, H);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = 'rgba(110,76,36,.14)';
+    ctx.beginPath(); ctx.ellipse(470, 150, 120, 22, 0, 0, 7); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(340, 84); ctx.lineTo(486, 84); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(300, 170); ctx.lineTo(650, 170); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(330, 170); ctx.lineTo(330, 186); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(620, 170); ctx.lineTo(620, 186); ctx.stroke();
+  }
+  function shadow(x, y, w, a){
+    ctx.save(); ctx.globalAlpha = a == null ? .28 : a;
+    ctx.fillStyle = '#04150c';
+    ctx.beginPath(); ctx.ellipse(x, y, w, w * .26, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  function bowler(x, y, moving){
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#16283a';
+    ctx.save(); ctx.rotate(moving ? -.18 : -.05); ctx.fillRect(-3.5, -34, 6, 34); ctx.restore();
+    ctx.save(); ctx.rotate(.22); ctx.fillRect(-2, -34, 6, 34); ctx.restore();
+    ctx.fillStyle = '#1f4a68';
+    ctx.beginPath();
+    ctx.moveTo(-9, -34); ctx.lineTo(-7, -58); ctx.lineTo(8, -58); ctx.lineTo(10, -34);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1f4a68'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(6, -54); ctx.lineTo(16, -74); ctx.stroke();
+    ctx.fillStyle = '#c79b74';
+    ctx.beginPath(); ctx.arc(0, -63, 5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function batter(swing){
+    ctx.save(); ctx.translate(BAT_X, CREASE_Y);
+    ctx.fillStyle = '#f4f8fc';
+    ctx.fillRect(-9, -46, 8, 46);
+    ctx.fillRect(1, -46, 8, 46);
+    ctx.fillStyle = '#1d5a7f';
+    ctx.beginPath();
+    ctx.moveTo(-11, -46); ctx.lineTo(-9, -76); ctx.lineTo(10, -76); ctx.lineTo(12, -46);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0f2d45';
+    ctx.beginPath(); ctx.arc(1, -84, 9, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-8, -84, 19, 5);
+    ctx.strokeStyle = '#cfdae6'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(10, -80); ctx.lineTo(12, -73); ctx.stroke();
+    ctx.save();
+    ctx.translate(9, -62);
+    ctx.rotate(swing);
+    ctx.strokeStyle = '#d9b27a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(6, -34); ctx.stroke();
+    ctx.fillStyle = '#e6cfa4';
+    ctx.beginPath();
+    ctx.moveTo(4, -34); ctx.lineTo(11, -34); ctx.lineTo(12, -50); ctx.lineTo(3, -50);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+  function stumps(broken, u){
+    ctx.save(); ctx.translate(ST_X, CREASE_Y);
+    ctx.strokeStyle = '#f7f1e2'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    for(var i = -1; i <= 1; i++){
+      ctx.beginPath();
+      if(broken){
+        var f = Math.min(1, u) * 26;
+        ctx.moveTo(i * 8, 0);
+        ctx.lineTo(i * 8 + i * f * .6, -52 + f);
+      } else {
+        ctx.moveTo(i * 8, 0); ctx.lineTo(i * 8, -54);
+      }
+      ctx.stroke();
+    }
+    if(!broken){
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-9, -54); ctx.lineTo(9, -54); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function flight(d){
+    return d === 'short' ? { bx: 400, by: 120, peak: 44 }
+         : d === 'good'  ? { bx: 470, by: 148, peak: 30 }
+         :                 { bx: 522, by: 166, peak: 16 };
+  }
+  function ballAt(s, u){
+    var f = flight(s.d), out = s.out;
+    if(u < .24) return { x: 236 + (u / .24) * 56, y: 104 };
+    if(u < .48){
+      var k = (u - .24) / .24;
+      return { x: REL.x + (f.bx - REL.x) * k,
+               y: REL.y + (f.by - REL.y) * k - Math.sin(k * Math.PI) * 26 };
+    }
+    if(u < .60){
+      var k2 = (u - .48) / .12;
+      var lift = Math.sin(k2 * Math.PI) * f.peak;
+      return { x: f.bx + (CONTACT.x - f.bx) * k2, y: f.by - lift };
+    }
+    if(u < .66) return { x: CONTACT.x, y: CONTACT.y };
+
+    var k3 = (u - .66) / .34;
+    if(out.wicket && out.wicketType === 'bowled'){
+      return { x: CONTACT.x - 10 + (ST_X - CONTACT.x + 10) * Math.min(1, k3 * 2.2), y: CONTACT.y + 26 * k3 };
+    }
+    if(out.wicket){
+      return { x: CONTACT.x + 120 * k3, y: CONTACT.y - 60 * Math.sin(k3 * Math.PI) - 40 * k3 };
+    }
+    if(out.runs >= 6) return { x: CONTACT.x + 340 * k3, y: CONTACT.y - 60 * k3 - 260 * k3 * k3 };
+    if(out.runs === 4) return { x: CONTACT.x + 360 * k3, y: CONTACT.y - 26 * k3 };
+    return { x: CONTACT.x + 110 * k3, y: 168 + 5 * Math.sin(k3 * 5) };
+  }
+
+  function draw(now){
+    ctx.clearRect(0, 0, W, H);
+    backdrop(); field(); strip();
+
+    var s = seq, u = s ? Math.min(1, (now - t0) / s.dur) : 0;
+
+    shadow(150, 96, 9, .18);
+    var bx = BOWL_X + (s && u < .24 ? (u / .24) * 54 : 54);
+    shadow(bx, BOWL_Y, 12, .24);
+    bowler(bx, BOWL_Y, !!(s && u < .24));
+
+    var swing = 0;
+    if(s && u > .46 && u < .72) swing = -0.9 + ((u - .46) / .26) * 2.5;
+    batter(swing);
+    shadow(BAT_X, CREASE_Y + 2, 22, .3);
+    stumps(!!(s && s.out && s.out.wicket && s.out.wicketType === 'bowled' && u > .68), (u - .68) / .32);
+
+    if(s){
+      var p = ballAt(s, u);
+      if(u > .24 && u < .68){
+        for(var i = 1; i <= 5; i++){
+          var q = ballAt(s, Math.max(.24, u - i * .012));
+          ctx.globalAlpha = .26 - i * .045;
+          ctx.fillStyle = '#ffd9b0';
+          ctx.beginPath(); ctx.arc(q.x, q.y, 6 - i * .8, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if(u > .64 && u < .72 && s.out && (s.out.runs >= 4 || s.out.wicket)){
+        ctx.save();
+        ctx.globalAlpha = .5;
+        ctx.strokeStyle = s.out.wicket ? '#ff6b6b' : '#ffe08a';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(CONTACT.x, CONTACT.y, 8 + (u - .64) * 300, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
+      shadow(p.x, 172, 6, .2);
+      ctx.fillStyle = '#c0272d';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, .4, 2.3); ctx.stroke();
+    }
+  }
+
+  function play(d, sh, out, dur, onContact){
+    seq = { d:d, s:sh, out:out, dur: dur || 1650 };
+    t0 = performance.now();
+    if(onContact) setTimeout(onContact, seq.dur * 0.66);
+    return new Promise(function(res){ setTimeout(res, seq.dur); });
+  }
+  function idle(){ seq = null; }
+
+  return { mount: mount, resize: resize, play: play, idle: idle };
+})();
+
+/* ============================================================
+   game — innings, turn loop, settlement
+   ============================================================ */
+var activePick = null;
+var AUTO = { bowl:'short', bat:'block' };
+
+function oversBalls(){ return (state.overs || 1) * 6; }
+function newInnings(team){
+  var r = rosterOf(team);
+  return { team:team, order:r.slice(), alive:r.slice(), runs:0, wkts:0, balls:0, bowler:null, batter:null };
+}
+function applyBall(inn, o){
+  var striker = inn.batter;
+  inn.balls += 1;
+  if(o.wicket){
+    inn.wkts += 1;
+    if(inn.alive.length > 1){
+      var i = inn.alive.indexOf(striker);
+      if(i >= 0) inn.alive.splice(i, 1);
+    }
+  } else inn.runs += o.runs;
+}
+function inningsOver(inn, target){
+  if(inn.wkts >= state.maxWkts) return true;
+  if(inn.balls >= oversBalls()) return true;
+  if(target != null && inn.runs >= target) return true;
+  return false;
+}
+function scoreLine(inn){
+  return 'Score: ' + inn.runs + '/' + inn.wkts + '  |  Balls: ' + inn.balls + '/' + oversBalls();
+}
+
+/* ---------- card ---------- */
+function showCard(on){
+  $('pinned').classList.toggle('on', !!on);
+  if(on) Scene.resize();
+}
+function paintCard(){
+  var inn = state.inn;
+  var striker = inn ? (inn.batter || inn.alive[inn.balls % Math.max(1, inn.alive.length)] || inn.alive[0]) : null;
+  $('who').textContent = inn
+    ? (state.mode === 'bot' ? nameOf(striker).toUpperCase() + ' BATTING'
+       : (state.teams[inn.team] && state.teams[inn.team].length > 1 ? 'TEAM ' + inn.team + ' BATTING' : nameOf(striker).toUpperCase() + ' BATTING'))
+    : 'SUPER OVER';
+  $('score').textContent = inn ? inn.runs + '/' + inn.wkts : '0/0';
+  $('overs').textContent = inn
+    ? Math.floor(inn.balls / 6) + '.' + (inn.balls % 6) + '/' + (state.overs || 1)
+    : '0.0/' + (state.overs || 1);
+  $('sub').textContent = inn
+    ? nameOf(striker) + ' v ' + nameOf(inn.bowler)
+    : 'chat cricket · coin table';
+}
+
+/* ---------- bowling turn ---------- */
+function askPick(role, playerId, gen){
+  return new Promise(function(res){
+    var keys = role === 'bowl' ? KEYS_D : KEYS_S;
+    var tbl  = role === 'bowl' ? DEL : SHOT;
+    var done = false;
+    function finish(k, auto){
+      if(done) return;
+      done = true;
+      activePick = null;
+      clearQuick();
+      stopTimer();
+      SFX.tick();
+      if(auto) addSys(nameOf(playerId) + ' ran out of time · auto ' + (role === 'bowl' ? 'short ball' : 'block'), 'warn');
+      res(k);
+    }
+    activePick = { pick: finish };
+    setQuick(role, keys, tbl, function(k){ finish(k, false); });
+    setHint(nameOf(playerId) + ' — your call');
+    startTimer(15000, function(){
+      if(gen === state.gen) finish(AUTO[role], true);
+    });
+  });
+}
+
+function botPick(role){
+  var hist = state.botHist[role] || (state.botHist[role] = []);
+  var keys = role === 'bowl' ? KEYS_D : KEYS_S;
+  var k;
+  var guard = 0;
+  do { k = pickOne(keys); guard++; }
+  while(hist.length >= 2 && k === hist[hist.length - 1] && k === hist[hist.length - 2] && guard < 20);
+  hist.push(k);
+  return k;
+}
+
+/* ---------- pre-innings: order + bowler ---------- */
+function chooseOrder(team){
+  return new Promise(function(res){
+    var roster = rosterOf(team);
+    if(roster.length < 2){ res(roster); return; }
+    var picked = [], remain = roster.slice(), t0 = Date.now(), LIMIT = 15000, called = false;
+
+    function done(){
+      if(called) return;
+      called = true;
+      stopTimer();
+      uncurtain();
+      res(picked.concat(remain));
+    }
+    function paint(){
+      curtain(
+        '<span class="lock">🧢</span>' +
+        '<h3>' + esc(teamLabel(team)) + ' · batting order</h3>' +
+        '<p>Tap your batters in order — 15 seconds, then join order fills the rest.</p>' +
+        (picked.length
+          ? '<div class="ord">' + picked.map(function(id, i){ return '<div><b>' + (i + 1) + '</b>' + esc(nameOf(id)) + '</div>'; }).join('') + '</div>'
+          : '<div class="ord" style="color:#93a1b1">nobody picked yet</div>') +
+        '<div class="ordbtns">' + remain.map(function(id){
+          return '<button class="btn" data-o="' + id + '">' + esc(nameOf(id)) + '</button>';
+        }).join('') + '</div>' +
+        '<button class="btn primary" id="ordOk" style="margin-top:10px">Start innings</button>' +
+        '<div class="t15"><i id="t15f"></i></div>'
+      );
+      Array.prototype.forEach.call(document.querySelectorAll('#cbox [data-o]'), function(b){
+        b.onclick = function(){
+          var id = parseInt(b.getAttribute('data-o'), 10);
+          SFX.tick();
+          picked.push(id);
+          remain = remain.filter(function(x){ return x !== id; });
+          paint();
+        };
+      });
+      $('ordOk').onclick = done;
+      timerWidth(t0, LIMIT);
+    }
+    startTimer(LIMIT, done, function(){ timerWidth(t0, LIMIT); });
+    paint();
+  });
+}
+
+function nominate(inn, first){
+  return new Promise(function(res){
+    var roster = rosterOf(otherTeam(inn.team));
+    if(state.mode === 'bot' || roster.length < 2){
+      inn.bowler = roster[0] || rosterOf(otherTeam(inn.team))[0];
+      res();
+      return;
+    }
+    var opts = roster;
+    if(!first && inn.bowler && roster.length > 1){
+      var alt = roster.filter(function(id){ return id !== inn.bowler; });
+      if(alt.length) opts = alt;
+    }
+    var t0 = Date.now(), LIMIT = 15000, done = false;
+
+    function finish(id){
+      if(done) return;
+      done = true;
+      stopTimer();
+      inn.bowler = id;
+      uncurtain();
+      res();
+    }
+    function paint(){
+      curtain(
+        '<span class="lock">🎯</span>' +
+        '<h3>' + esc(teamLabel(otherTeam(inn.team))) + ' bowls</h3>' +
+        '<p>' + (first ? 'Nominate your bowler for this over.' : 'New over — pick the next bowler.') +
+        ' 15 seconds, then the first name is used.</p>' +
+        opts.map(function(id){
+          return '<button class="btn" data-b="' + id + '">' + esc(nameOf(id)) + '</button>';
+        }).join('') +
+        '<div class="t15"><i id="t15f"></i></div>'
+      );
+      Array.prototype.forEach.call(document.querySelectorAll('#cbox [data-b]'), function(b){
+        b.onclick = function(){ SFX.tick(); finish(parseInt(b.getAttribute('data-b'), 10)); };
+      });
+      timerWidth(t0, LIMIT);
+    }
+    startTimer(LIMIT, function(){ finish(opts[0]); }, function(){ timerWidth(t0, LIMIT); });
+    paint();
+  });
+}
+
+/* ---------- innings ---------- */
+function startInnings(team, next){
+  var inn = newInnings(team);
+  inn.batter = inn.alive[0];
+  state.inn = inn;
+  state.phase = 'play';
+  showCard(true);
+  paintCard();
+
+  (async function(){
+    if(rosterOf(team).length > 1 && state.mode !== 'bot'){
+      inn.order = await chooseOrder(team);
+      inn.alive = inn.order.slice();
+      inn.batter = inn.alive[0];
+    }
+    await nominate(inn, true);
+    addSys(nameOf(inn.batter) + ' batting · ' + nameOf(inn.bowler) + ' bowling');
+    paintCard();
+    next();
+  })();
+}
+
+async function nextBall(){
+  var gen = state.gen;
+  var inn = state.inn;
+  if(!inn || state.phase !== 'play') return;
+  if(inningsOver(inn, state.target) || !inn.alive.length){ endInnings(); return; }
+
+  inn.batter = inn.alive[inn.balls % inn.alive.length];
+
+  if(inn.balls > 0 && inn.balls % 6 === 0){
+    await nominate(inn, false);
+    if(gen !== state.gen) return;
+    addSys('over ' + (Math.floor(inn.balls / 6) + 1) + ' · ' + nameOf(inn.bowler) + ' bowls');
+    paintCard();
+  }
+
+  var batId = inn.batter, bowlId = inn.bowler;
+  addSys('ball ' + (inn.balls + 1) + ' of ' + oversBalls());
+
+  var dBot = !isHuman(bowlId);
+  if(dBot){
+    var ty1 = addTyping(bowlId);
+    var dPick = botPick('bowl');
+    await wait(900);
+    if(ty1.parentNode) ty1.parentNode.removeChild(ty1);
+  } else {
+    var dPick2 = await askPick('bowl', bowlId, gen);
+    if(gen !== state.gen) return;
+    addSys('🔒 ' + nameOf(bowlId) + ' locked in');
+  }
+  var dBall = dBot ? dPick : dPick2;
+  if(gen !== state.gen) return;
+
+  clearQuick();
+  setHint(nameOf(batId) + ' is choosing…');
+
+  if(isHuman(bowlId) && isHuman(batId) && bowlId !== batId){
+    var ok = await handoff(batId);
+    if(!ok || gen !== state.gen) return;
+  }
+
+  var sBall;
+  if(!isHuman(batId)){
+    var ty2 = addTyping(batId);
+    sBall = botPick('bat');
+    await wait(850);
+    if(ty2.parentNode) ty2.parentNode.removeChild(ty2);
+  } else {
+    sBall = await askPick('bat', batId, gen);
+    if(gen !== state.gen) return;
+    addSys('🔒 ' + nameOf(batId) + ' locked in');
+  }
+
+  clearQuick();
+  setHint('ball in progress…');
+  await wait(260);
+  if(gen !== state.gen) return;
+
+  // batter's shot bubble, then the ball
+  addMsg(batId, '<span style="font-size:14px">' + SHOT[sBall].ic + '</span> ' + SHOT[sBall].label.toLowerCase(), {});
+  var out = resolveBall(dBall, sBall);
+  var kind = outcomeKind(out);
+
+  var anim = Scene.play(dBall, sBall, out, 1650, function(){
+    if(out.wicket && out.wicketType === 'bowled') SFX.stumps();
+    else SFX.bat(out.runs >= 4);
+    if(out.runs >= 4) SFX.cheer(out.runs === 6);
+    if(out.wicket && out.wicketType !== 'bowled') SFX.cheer(false);
+    if(out.wicket) { flash('OUT!', 'out'); if(navigator.vibrate) navigator.vibrate(40); }
+    else if(out.runs >= 6){ flash('SIX!', 'six'); if(navigator.vibrate) navigator.vibrate([20,40,20]); }
+    else if(out.runs === 4){ flash('FOUR!', 'four'); if(navigator.vibrate) navigator.vibrate(20); }
+  });
+  await anim;
+  if(gen !== state.gen) return;
+
+  applyBall(inn, out);
+  var host = out.wicket ? bowlId : batId;
+  addMsg(host, commentaryLine(dBall, sBall, out, nameOf(batId)), { voice:true });
+  addPill(scoreLine(inn));
+  state.log = state.log || [];
+  state.log.push(scoreLine(inn));
+  clearQuick('next ball…');
+  paintCard();
+
+  var gen2 = state.gen;
+  if(inningsOver(inn, state.target)){
+    await wait(420);
+    if(gen2 !== state.gen) return;
+    endInnings();
+  } else {
+    await wait(360);
+    if(gen2 !== state.gen) return;
+    nextBall();
+  }
+}
+
+function handoff(batId){
+  return new Promise(function(res){
+    curtain(
+      '<span class="lock">🔒</span>' +
+      '<h3>Locked in</h3>' +
+      '<p>Hand the phone to <b>' + esc(nameOf(batId)) + '</b>.<br>The bowler\'s pick stays hidden.</p>' +
+      '<button class="btn primary" id="passGo">I\'m ' + esc(nameOf(batId)) + ' — go</button>'
+    );
+    $('passGo').onclick = function(){ uncurtain(); res(true); };
+  });
+}
+
+/* ---------- innings end + settlement ---------- */
+function endInnings(){
+  var inn = state.inn;
+  if(state.inningNo === 1){
+    state.target = inn.runs + 1;
+    state.first = { team: inn.team, runs: inn.runs, wkts: inn.wkts, balls: inn.balls };
+    state.inningNo = 2;
+    state.phase = 'break';
+    addSys('innings over · ' + teamLabel(inn.team) + ' ' + inn.runs + '/' + inn.wkts + ' · target ' + state.target);
+    curtain(
+      '<span class="lock">🎯</span>' +
+      '<h3>' + esc(teamLabel(inn.team)) + ' set ' + inn.runs + '</h3>' +
+      '<p>' + esc(teamLabel(otherTeam(inn.team))) + ' need <b>' + state.target + '</b> from ' + oversBalls() +
+      ' balls with ' + state.maxWkts + ' wicket' + (state.maxWkts === 1 ? '' : 's') + '.</p>' +
+      '<button class="btn primary" id="goChase">Start the chase</button>'
+    );
+    $('goChase').onclick = function(){
+      state.gen += 1;
+      uncurtain();
+      clearQuick();
+      startInnings(otherTeam(inn.team), function(){ setTimeout(nextBall, 160); });
+    };
+    return;
+  }
+  finishMatch();
+}
+
+function finishMatch(){
+  state.phase = 'done';
+  var first = state.first, second = state.inn;
+  var wTeam = second.runs > first.runs ? second.team
+            : second.runs < first.runs ? first.team : null;
+  addSys('match over');
+  SFX.crowd(false);
+
+  if(state.pot > 0){
+    var winners = wTeam ? (state.teams[wTeam] || []) : [];
+    if(winners.length){
+      var share = Math.round(state.pot / winners.length);
+      winners.forEach(function(id){ setBal(nameOf(id), bal(nameOf(id)) + share); });
+      addSys('🪙 pot ' + state.pot + ' → ' + share + ' each to ' + winners.map(nameOf).join(', '));
+      winners.forEach(function(id){ addSys(nameOf(id) + ' · ' + bal(nameOf(id)) + ' coins'); });
+    } else {
+      state.players.forEach(function(p){ setBal(p.name, bal(p.name) + state.stake); });
+      addSys('tie · every stake refunded');
+    }
+    state.pot = 0;
+  }
+
+  if(wTeam){
+    var wid = (state.teams[wTeam] || [])[0] || 1;
+    var solo = (state.teams[wTeam] || []).length <= 1;
+    addMsg(wid, '<b>' + esc(teamLabel(wTeam)) + (solo ? ' wins' : ' win') + '</b> — ' +
+      first.runs + '/' + first.wkts + ' v ' + second.runs + '/' + second.wkts + ' 🏆', {});
+    SFX.cheer(true);
+  } else {
+    addSys('match tied · ' + first.runs + ' – ' + second.runs);
+  }
+
+  curtain(
+    '<span class="lock">' + (wTeam ? '🏆' : '🤝') + '</span>' +
+    '<h3>' + (wTeam ? esc(teamLabel(wTeam)) + ((state.teams[wTeam] || []).length <= 1 ? ' wins' : ' win') : 'Match tied') + '</h3>' +
+    '<p>' + esc(teamLabel(first.team)) + ' <b>' + first.runs + '/' + first.wkts + '</b>' +
+    (state.pot ? '' : '') + '<br>' +
+    esc(teamLabel(second.team)) + ' <b>' + second.runs + '/' + second.wkts + '</b></p>' +
+    '<button class="btn primary" id="again">New table</button>' +
+    '<button class="btn" id="menu" style="margin-top:8px">Back to chat</button>'
+  );
+  $('again').onclick = function(){ uncurtain(); openSetup(); };
+  $('menu').onclick = function(){ uncurtain(); showCard(false); state.phase = 'idle'; paintCard(); };
+}
+
+/* ---------- start a match ---------- */
+function beginMatch(cfg){
+  state.gen += 1;
+  if(activePick) activePick.pick(KEYS_D[0], true);
+  state.mode = cfg.mode;
+  state.overs = cfg.overs;
+  state.diff = cfg.diff;
+  state.maxWkts = cfg.wkts;
+  state.names = cfg.names;
+  state.teams = cfg.teams;
+  state.players = cfg.players || [];
+  state.pot = cfg.pot || 0;
+  state.inningNo = 1;
+  state.target = null;
+  state.first = null;
+  state.botHist = { bowl:[], bat:[] };
+  state.humanId = cfg.humanId || 1;
+  state.phase = 'play';
+
+  clearQuick();
+  uncurtain();
+  thread.innerHTML = '';
+  showCard(true);
+  paintCard();
+  SFX.crowd(true);
+
+  if(state.pot > 0) addSys('🪙 pot ' + state.pot + ' coins · winner takes all');
+  addSys(esc(teamLabel('A')) + ' v ' + esc(teamLabel('B')) + ' · ' +
+         state.overs + ' over' + (state.overs === 1 ? '' : 's') + ' · ' +
+         state.maxWkts + ' wicket' + (state.maxWkts === 1 ? '' : 's') + ' · ' + DIFFS[state.diff].name.toLowerCase());
+
+  startInnings('A', function(){ setTimeout(nextBall, 240); });
+}
+
+/* ============================================================
+   ui — thread, sheet, composer, timers, boot
+   ============================================================ */
+var thread = $('thread');
+var RKEY = 'so.roster.v2';
+
+/* ---------- thread primitives ---------- */
+function scrollDown(){ thread.scrollTop = thread.scrollHeight; }
+
+function addSys(text, kind){
+  var d = document.createElement('div');
+  d.className = 'sys' + (kind === 'warn' ? ' warn' : '');
+  d.innerHTML = text;
+  thread.appendChild(d);
+  scrollDown();
+  return d;
+}
+function addPill(text){
+  var d = document.createElement('div');
+  d.className = 'pill';
+  d.textContent = text;
+  thread.appendChild(d);
+  scrollDown();
+  return d;
+}
+function addMsg(id, html, opts){
+  opts = opts || {};
+  var row = document.createElement('div');
+  row.className = 'msg' + (opts.self ? ' self' : '');
+  var name = id === 0 ? 'Super Over' : nameOf(id);
+  var av = null;
+  if(!opts.self){
+    av = document.createElement('div');
+    av.className = 'av ' + (opts.voice ? 'vm' : (id === 0 ? 'vm' : (teamOf(id) === 'A' ? 'ta' : 'tb')));
+    av.textContent = opts.voice ? '🎙' : (id === 0 ? '🤖' : initials(name));
+    row.appendChild(av);
+  }
+  var b = document.createElement('div');
+  b.className = 'bub' + (opts.voice ? ' voice' : '');
+  var un = (!opts.self && !opts.voice && id !== 0)
+    ? '<span class="un ' + (teamOf(id) === 'A' ? 'ta' : 'tb') + '">' + esc(name) + '</span>'
+    : '';
+  b.innerHTML = un + html + '<span class="tm">' + timeNow() + '</span>';
+  row.appendChild(b);
+  thread.appendChild(row);
+  scrollDown();
+  return row;
+}
+function addTyping(id){
+  var d = document.createElement('div');
+  d.className = 'sys';
+  d.textContent = (id === 0 ? 'Super Over' : nameOf(id)) + ' is typing…';
+  thread.appendChild(d);
+  scrollDown();
+  return d;
+}
+function timeNow(){
+  var d = new Date();
+  return d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+}
+
+/* ---------- banner ---------- */
+function flash(text, tone){
+  var b = $('banner'), t = $('bannerTxt');
+  t.textContent = text;
+  b.className = 'banner' + (tone ? ' ' + tone : '');
+  void b.offsetWidth;
+  b.classList.remove('go');
+  void b.offsetWidth;
+  b.classList.add('go');
+}
+
+/* ---------- quick replies ---------- */
+function setQuick(role, keys, tbl, onPick){
+  var box = $('quick');
+  box.innerHTML = '';
+  keys.forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'qb';
+    b.innerHTML = '<span class="qi">' + tbl[k].ic + '</span>' +
+                  '<span class="ql">' + esc(tbl[k].label) + '</span>' +
+                  '<span class="qh">' + esc(tbl[k].hint) + '</span>';
+    b.onclick = function(){
+      Array.prototype.forEach.call(box.children, function(c){ c.disabled = true; });
+      onPick(k);
+    };
+    box.appendChild(b);
+  });
+  scrollDown();
+}
+function clearQuick(text){
+  $('quick').innerHTML = '';
+  if(text) setHint(text);
+}
+function setHint(t){
+  $('cmd').placeholder = t;
+  $('cmd').classList.toggle('hot', /your call|choosing/i.test(t));
+}
+
+/* ---------- timer ---------- */
+var timerId = null, timerEnd = 0, timerTickFn = null;
+function startTimer(ms, onEnd, onTick){
+  stopTimer();
+  timerEnd = Date.now() + ms;
+  timerTickFn = onTick || null;
+  $('tline').classList.add('on');
+  $('tline').classList.remove('warn');
+  $('tfill').style.width = '100%';
+  timerId = setInterval(function(){
+    var left = timerEnd - Date.now();
+    var pct = Math.max(0, left / ms * 100);
+    $('tfill').style.width = pct + '%';
+    if(pct < 30) $('tline').classList.add('warn');
+    if(timerTickFn) timerTickFn();
+    if(left <= 0){
+      stopTimer();
+      onEnd();
+    }
+  }, 100);
+}
+function stopTimer(){
+  if(timerId) clearInterval(timerId);
+  timerId = null;
+  timerTickFn = null;
+  $('tfill').style.width = '0%';
+  $('tline').classList.remove('warn');
+}
+function timerWidth(t0, limit){
+  var pct = Math.max(0, 100 - (Date.now() - t0) / limit * 100);
+  var el = $('t15f');
+  if(el) el.style.width = pct + '%';
+}
+
+/* ---------- curtain ---------- */
+function curtain(html){
+  $('cbox').innerHTML = html;
+  $('curtain').classList.add('on');
+}
+function uncurtain(){
+  $('curtain').classList.remove('on');
+}
+
+/* ---------- roster ---------- */
+function roster(){
+  try{ return JSON.parse(localStorage.getItem(RKEY) || '[]'); }catch(e){ return []; }
+}
+function saveRoster(list){
+  try{ localStorage.setItem(RKEY, JSON.stringify(list)); }catch(e){}
+}
+function cleanName(raw){
+  var s = String(raw || '').replace(/[<>\"'`&]/g, '').replace(/\s+/g, ' ').trim();
+  return s.slice(0, 16);
+}
+function addToRoster(name){
+  name = cleanName(name);
+  if(!name) return false;
+  var list = roster();
+  var exists = list.some(function(n){ return n.toLowerCase() === name.toLowerCase(); });
+  if(!exists){ list.push(name); saveRoster(list); }
+  ensureBal(name);
+  return !exists;
+}
+function removeFromRoster(name){
+  var list = roster().filter(function(n){ return n.toLowerCase() !== name.toLowerCase(); });
+  saveRoster(list);
+}
+
+/* ---------- setup sheet ---------- */
+var setup = { sides:1, overs:1, diff:'casual', sel:[], bot:false, botName:'You' };
+
+function openSetup(bot){
+  setup.bot = !!bot;
+  setup.sides = bot ? 1 : Math.min(6, Math.max(1, Math.floor((roster().length || 2) / 2)));
+  setup.sel = [];
+  $('sheet').classList.add('on');
+  paintSetup();
+}
+function closeSetup(){ $('sheet').classList.remove('on'); }
+
+function paintSetup(){
+  var need = setup.bot ? 1 : setup.sides * 2;
+  var list = roster();
+
+  var fmt = '';
+  for(var n = 1; n <= 6; n++){
+    fmt += '<button class="opt' + (n === setup.sides ? ' on' : '') + '" data-sides="' + n + '">' +
+           n + ' v ' + n + '<small>' + (n * 2) + ' players</small></button>';
+  }
+  var ov = '';
+  for(var o = 1; o <= 5; o++){
+    ov += '<button class="opt' + (o === setup.overs ? ' on' : '') + '" data-overs="' + o + '">' + o + '<small>over' + (o === 1 ? '' : 's') + '</small></button>';
+  }
+  var df = '';
+  ['casual','normal','brutal'].forEach(function(k){
+    df += '<button class="opt' + (k === setup.diff ? ' on' : '') + '" data-diff="' + k + '">' +
+          DIFFS[k].name + '<small>' + DIFFS[k].note + '</small></button>';
+  });
+
+  var pl = list.length ? list.map(function(n){
+    var on = setup.sel.indexOf(n) >= 0;
+    var broke = bal(n) < 50;
+    return '<div class="pl' + (on ? ' on' : '') + '" data-pl="' + esc(n) + '">' +
+           '<span class="pk">' + (on ? '✓' : '') + '</span>' +
+           '<span class="pn">' + esc(n) + '</span>' +
+           '<span class="pc" style="' + (broke ? 'color:#c2410c' : '') + '">' + bal(n) + ' 🪙</span>' +
+           '<button class="px" data-del="' + esc(n) + '">✕</button></div>';
+  }).join('') : '<div class="empty">Nobody in the room yet — add players below.</div>';
+
+  if($('botName') && setup.bot) setup.botName = $('botName').value;
+  $('shTitle').textContent = setup.bot ? 'Play vs Bot' : 'New table';
+  $('shBody').innerHTML =
+    '<div class="lbl">Opponent</div><div class="grid2">' +
+      '<button class="opt' + (!setup.bot ? ' on' : '') + '" data-mode="human">Players<small>2 to 12 in the room</small></button>' +
+      '<button class="opt' + (setup.bot ? ' on' : '') + '" data-mode="bot">vs Bot<small>you against the machine</small></button>' +
+    '</div>' +
+    (setup.bot ? '' :
+      '<div class="lbl">Format</div><div class="grid3">' + fmt + '</div>') +
+    '<div class="lbl">Overs</div><div class="grid3" style="grid-template-columns:repeat(5,1fr)">' + ov + '</div>' +
+    '<div class="lbl">Difficulty</div><div class="grid3">' + df + '</div>' +
+    (setup.bot ? '<div class="lbl">Your name</div>' +
+      '<input class="cmd" id="botName" value="' + esc(setup.botName || 'You') + '" maxlength="16" autocomplete="off">' :
+      '<div class="lbl">Players · ' + setup.sel.length + ' of ' + need + ' selected · 50 coins each</div>' + pl +
+      '<div class="sum">' + setup.sides + ' v ' + setup.sides + ' · ' + setup.overs + ' over' + (setup.overs===1?'':'s') +
+      ' · ' + DIFFS[setup.diff].name + ' · pot ' + (setup.sel.length * 50) + ' coins</div>') +
+    (setup.bot ? '' :
+      '<div class="addrow"><input class="cmd" id="newName" placeholder="Add a player" autocomplete="off">' +
+      '<button class="btn" id="addName" style="width:auto;padding:0 16px">Add</button></div>' +
+      '<p class="hint">Tap players to pick teams. Teams alternate down the list; the pot is 50 × players.</p>');
+
+  var ready = setup.bot ? true : (setup.sel.length === need && list.length >= need);
+  var broke = setup.sel.filter(function(n){ return bal(n) < 50; });
+  $('shFoot').innerHTML = '<button class="btn primary" id="go" ' + (ready ? '' : 'disabled') + '>' +
+    (setup.bot ? 'Start vs Bot'
+      : broke.length ? 'Top up ' + broke.length + ' and start'
+      : setup.bot ? 'Start vs Bot'
+      : ready ? 'Start · ' + (setup.sel.length * 50) + ' coins pot'
+      : 'Select ' + Math.max(0, need - setup.sel.length) + ' more player' + (need - setup.sel.length === 1 ? '' : 's')) + '</button>';
+
+  // wiring
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-mode]'), function(b){
+    b.onclick = function(){
+      var mode = b.getAttribute('data-mode');
+      setup.bot = (mode === 'bot');
+      setup.sel = setup.sel.slice(0, setup.bot ? 1 : setup.sides * 2);
+      if(setup.bot && !setup.sel.length && list.length) setup.sel = [list[0]];
+      paintSetup();
+    };
+  });
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-sides]'), function(b){
+    b.onclick = function(){ setup.sides = +b.getAttribute('data-sides'); setup.sel = []; paintSetup(); };
+  });
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-overs]'), function(b){
+    b.onclick = function(){ setup.overs = +b.getAttribute('data-overs'); paintSetup(); };
+  });
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-diff]'), function(b){
+    b.onclick = function(){ setup.diff = b.getAttribute('data-diff'); paintSetup(); };
+  });
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-pl]'), function(row){
+    row.onclick = function(e){
+      if(e.target.hasAttribute && e.target.hasAttribute('data-del')) return;
+      var n = row.getAttribute('data-pl');
+      var i = setup.sel.indexOf(n);
+      if(i >= 0) setup.sel.splice(i, 1);
+      else if(setup.sel.length < (setup.bot ? 1 : setup.sides * 2)) setup.sel.push(n);
+      SFX.tick();
+      paintSetup();
+    };
+  });
+  Array.prototype.forEach.call($('shBody').querySelectorAll('[data-del]'), function(b){
+    b.onclick = function(e){
+      e.stopPropagation();
+      var n = b.getAttribute('data-del');
+      removeFromRoster(n);
+      setup.sel = setup.sel.filter(function(x){ return x !== n; });
+      paintSetup();
+    };
+  });
+  var addBtn = $('addName');
+  if(addBtn){
+    addBtn.onclick = function(){
+      var v = cleanName($('newName').value);
+      if(!v) return;
+      addToRoster(v);
+      if(setup.sel.length < setup.sides * 2) setup.sel.push(v);
+      paintSetup();
+    };
+    $('newName').addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); addBtn.click(); }
+    });
+  }
+  $('go').onclick = startFromSetup;
+}
+
+function startFromSetup(){
+  var names = {}, teams = { A:[], B:[] }, players = [];
+  var ids = {};
+
+  if(setup.bot){
+    var nm = cleanName(($('botName') && $('botName').value) || '') || 'You';
+    names = { 1: nm, 2: 'Bot' };
+    teams = { A:[1], B:[2] };
+    beginMatch({ mode:'bot', overs:setup.overs, diff:setup.diff, wkts:1, names:names, teams:teams, players:[], pot:0, humanId:1 });
+    closeSetup();
+    return;
+  }
+
+  var sel = setup.sel.slice(0, setup.sides * 2);
+  sel.forEach(function(n){ if(bal(n) < 50) setBal(n, 50); });
+  sel.forEach(function(n, i){
+    var id = i + 1;
+    ids[n] = id;
+    names[id] = n;
+    teams[i % 2 ? 'B' : 'A'].push(id);
+    players.push({ id:id, name:n });
+  });
+  var pot = sel.length * 50;
+  sel.forEach(function(n){ setBal(n, bal(n) - 50); });
+
+  closeSetup();
+  beginMatch({
+    mode: sel.length === 2 ? '2p' : 'team',
+    overs: setup.overs, diff: setup.diff,
+    wkts: teams.A.length >= 2 ? Math.max(teams.A.length, teams.B.length) : 3,
+    names: names, teams: teams, players: players, pot: pot, humanId: 1
+  });
+}
+
+/* ---------- composer commands ---------- */
+function runCommand(raw){
+  var t = String(raw || '').trim().replace(/\s+/g, ' ');
+  if(!t) return;
+  var parts = t.split(' ');
+  var cmd = parts[0].toLowerCase();
+  var arg = parts.slice(1).join(' ');
+
+  if(cmd === 'help'){
+    addSys('join &lt;name&gt; · start · coins · reset · leave &lt;name&gt;');
+    return;
+  }
+  if(cmd === 'join'){
+    var nm = cleanName(arg);
+    if(!nm){ addSys('join &lt;your name&gt; — e.g. join Asif'); return; }
+    var added = addToRoster(nm);
+    addSys(added ? esc(nm) + ' joined the room · ' + bal(nm) + ' coins'
+                 : esc(nm) + ' is already here · ' + bal(nm) + ' coins');
+    if(state.phase === 'idle' || state.phase === 'done') setHint('type start to open a table');
+    return;
+  }
+  if(cmd === 'start' || cmd === 'play' || cmd === 'cricket' || cmd === 'table' || cmd === 'new'){
+    if(roster().length < 1){ addSys('nobody in the room yet · join &lt;name&gt; first', 'warn'); return; }
+    openSetup(false);
+    return;
+  }
+  if(cmd === 'bot'){
+    openSetup(true);
+    return;
+  }
+  if(cmd === 'coins' || cmd === 'bal' || cmd === 'balance'){
+    var w = wallets(), names = Object.keys(w);
+    if(!names.length){ addSys('everyone starts on 50 coins'); return; }
+    names.sort(function(a, b){ return w[b] - w[a]; });
+    addSys(names.map(function(n){ return esc(n) + ' ' + w[n]; }).join(' · '));
+    return;
+  }
+  if(cmd === 'reset'){
+    saveWallets({});
+    addSys('wallet reset · everyone back to 50 coins');
+    return;
+  }
+  if(cmd === 'leave'){
+    if(!arg){ addSys('leave &lt;name&gt;'); return; }
+    removeFromRoster(arg);
+    addSys(esc(arg) + ' left the room');
+    return;
+  }
+  addSys('unknown · try join &lt;name&gt;, start, coins');
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  Scene.mount($('pitch'));
+  paintCard();
+  showCard(false);
+
+  addSys('Super Over · chat cricket');
+  addMsg(0, 'Tap below to open a table. Everyone starts with <b>50 coins</b> and the winner takes the pot.',
+            { voice:false });
+  var row = thread.lastChild;
+  var b = document.createElement('button');
+  b.className = 'btn primary';
+  b.style.margin = '2px 0 6px 38px';
+  b.style.width = 'calc(100% - 38px)';
+  b.textContent = 'Open a table';
+  b.onclick = function(){ openSetup(false); };
+  thread.appendChild(b);
+
+  // restore roster chips as a system line
+  var list = roster();
+  if(list.length) addSys('in the room · ' + list.map(esc).join(', '));
+
+  $('cmd').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      var v = this.value;
+      this.value = '';
+      SFX.unlock();
+      runCommand(v);
+    }
+  });
+  $('send').onclick = function(){
+    var v = $('cmd').value;
+    $('cmd').value = '';
+    SFX.unlock();
+    runCommand(v);
+  };
+  $('shX').onclick = closeSetup;
+  $('back').onclick = function(){ openSetup(false); };
+  $('strip').onclick = function(){
+    var c = $('card').classList.toggle('compact');
+    $('chev').textContent = c ? '▸' : '▾';
+    try{ localStorage.setItem('so.compact.v2', c ? '1' : '0'); }catch(e){}
+    Scene.resize();
+  };
+  try{
+    if(localStorage.getItem('so.compact.v2') === '1'){
+      $('card').classList.add('compact');
+      $('chev').textContent = '▸';
+    }
+  }catch(e){}
+
+  $('mute').onclick = function(){
+    state.sound = !state.sound;
+    this.textContent = state.sound ? '🔊' : '🔇';
+    if(state.sound) SFX.unlock();
+  };
+  document.addEventListener('pointerdown', function once(){ SFX.unlock(); document.removeEventListener('pointerdown', once); }, { once:true });
+
+  function fitViewport(){
+    var vv = window.visualViewport;
+    var room = document.querySelector('.room');
+    if(!room) return;
+    if(window.innerWidth <= 600 && vv){
+      room.style.height = vv.height + 'px';
+    } else {
+      room.style.height = '';
+    }
+    Scene.resize();
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+  }
+  fitViewport();
+  window.addEventListener('resize', function(){ fitViewport(); });
+  window.addEventListener('orientationchange', function(){ setTimeout(Scene.resize, 200); });
+}
+
+/* test hook */
+window.__cricket = {
+  state: state, resolve: resolveBall, outcomeKind: outcomeKind, bannerFor: bannerFor,
+  beginMatch: beginMatch, runCommand: runCommand, openSetup: openSetup, boot: boot,
+  bal: bal, setBal: setBal, wallets: wallets, roster: roster, saveRoster: saveRoster,
+  _t: { newInnings: newInnings, applyBall: applyBall, inningsOver: inningsOver, rosterOf: rosterOf }
+};
+
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
+</script>
+</body>
+</html>
